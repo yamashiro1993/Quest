@@ -106,6 +106,7 @@ td:last-child{text-align:right}
 .dbox{max-width:420px;width:100%}
 .dbox p{margin:0 0 10px}
 .opts{display:flex;gap:8px;flex-wrap:wrap}
+textarea.nm{font:13px/1.4 monospace;background:#0006;color:var(--ink);border:2px solid #f3e3bf55;border-radius:8px;padding:8px;word-break:break-all}
 input.nm{font:inherit;font-size:16px;background:#0006;color:var(--ink);border:2px solid #f3e3bf55;border-radius:8px;padding:8px;min-height:44px;width:12em}
 svg.shiny{filter:hue-rotate(150deg) saturate(1.35) drop-shadow(0 0 6px #fffb)}
 svg .spk{animation:tw 1.2s infinite}
@@ -383,7 +384,7 @@ function monBtn(m,f,on){const s=stat(m);return btn(`${sprM(m)}<span class="i"><b
 
 /* ========= title / start ========= */
 async function title(){S=null;screen(`<div class="scene">${BG('beach')}<div class="walk">${['shisa','kijimuna','jugon'].map(s=>spr(s)).join('')}</div><div class="ttl" style="justify-content:flex-start;padding-top:6%"><h2>ちゅらモン</h2><p>マブイの島</p></div></div>
- <div class="win" style="margin-top:8px"><p style="margin-top:0">南の島の 生きものや 伝説には マブイ（たましい）が やどり、モンスターとなって くらしている。スカウトで なかまを ふやし、育てて、配合で 新しい いのちを 生みだそう。</p><div class="menu">${btn('はじめから',newGame,'pri')}<span id="cont">${btn('つづきから',cont,'',true)}</span></div><p class="note" id="cnote">セーブデータを さがしています…</p></div>`);
+ <div class="win" style="margin-top:8px"><p style="margin-top:0">南の島の 生きものや 伝説には マブイ（たましい）が やどり、モンスターとなって くらしている。スカウトで なかまを ふやし、育てて、配合で 新しい いのちを 生みだそう。</p><div class="menu">${btn('はじめから',newGame,'pri')}<span id="cont">${btn('つづきから',cont,'',true)}</span>${btn('データを ひきつぐ<small>ほかの ページで あそんだ データ</small>',()=>transfer(1))}</div><p class="note" id="cnote">セーブデータを さがしています…</p></div>`);
  const hasLocal=(()=>{try{return !!localStorage.getItem(KEY)}catch(e){return false}})();
  const enable=()=>{const b=$('#cont button');if(b){b.disabled=false;$('#cnote').textContent='セーブデータが あります。'}};
  if(hasLocal)enable();
@@ -405,7 +406,7 @@ function town(msg){B=null;EX=null;LOG=[];
  screen(`<div class="scene">${BG('town')}<div class="walk">${S.party.map(m=>sprM(m,m.hp<=0?'ko':'')).join('')}</div><div class="tag">ちゅらの里</div></div>
  <div class="row stats" id="stats"></div>
  <div class="row bottom"><div class="win log" id="log"></div><div class="win"><div class="menu">
- ${btn('ぼうけんに でる',worldMap,'pri')}${btn('やどや<small>HP・MP 全回復</small>',inn)}${btn('まちやぐゎー<small>どうぐ屋</small>',shop)}${btn('なかま・牧場',partyView)}${btn('配合の御嶽<small>はいごう</small>',fusion)}${btn('エイサー大会<small>とうぎじょう</small>',arena)}${btn('ずかん',book)}${btn('セーブ',doSave)}${btn('タイトルへ',async()=>{if(await ask('タイトルに もどりますか？（セーブしていない 進行は きえます）',['もどる','やめる'])===0)title()})}
+ ${btn('ぼうけんに でる',worldMap,'pri')}${btn('やどや<small>HP・MP 全回復</small>',inn)}${btn('まちやぐゎー<small>どうぐ屋</small>',shop)}${btn('なかま・牧場',partyView)}${btn('配合の御嶽<small>はいごう</small>',fusion)}${btn('エイサー大会<small>とうぎじょう</small>',arena)}${btn('ずかん',book)}${btn('セーブ',doSave)}${btn('データの ひきつぎ',()=>transfer(0))}${btn('タイトルへ',async()=>{if(await ask('タイトルに もどりますか？（セーブしていない 進行は きえます）',['もどる','やめる'])===0)title()})}
  </div></div></div>`);
  updStats();const rw=bookRewards();if(msg)say(msg,0);else say(S.title===2?'ほしの マブイ使いが 里に いる。':S.title?'でんせつの マブイ使いが 里に いる。':'ちゅらの里に いる。',0);
  if(rw.length){sfx('lv');rw.forEach(t=>say(t,0));updTop()}
@@ -651,6 +652,22 @@ function book(){const ids=Object.keys(SP).sort((a,b)=>Object.keys(FAM).indexOf(S
  <div class="book">${ids.map(k=>`<div class="${S.seen[k]?'':'no'}">${spr(k)}<br>${S.seen[k]?SP[k].n:'？？？'}${S.own[k]?' ★':''}<br><span class="note"><span class="rk">${RANKS[SP[k].r]}</span> ${FAM[SP[k].f]}</span></div>`).join('')}</div>
  <h2 class="h">ずかんの ごほうび</h2>${BOOKR.map(([n,lab],i)=>`<div class="recp">${i<S.bk?'✔':'・'} ${n}しゅるい なかまにする → ${lab}</div>`).join('')}
  <div class="list" style="margin-top:12px">${btn('まちに もどる',()=>town())}</div></div>`)}
+
+/* ========= transfer ========= */
+const b64e=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function enc(o){const u=new TextEncoder().encode(JSON.stringify(o));try{if(window.CompressionStream){const z=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());return 'CHURA1Z:'+b64e(z)}}catch(e){}return 'CHURA1J:'+b64e(u)}
+async function dec(t){t=t.replace(/\s+/g,'');const m=t.match(/CHURA1([ZJ]):([A-Za-z0-9+/=]+)/);if(!m)throw 0;let u=b64d(m[2]);if(m[1]==='Z')u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());const o=JSON.parse(new TextDecoder().decode(u));if(!o||!Array.isArray(o.party)||!o.party.length||!Array.isArray(o.farm))throw 0;return o}
+async function transfer(fromTitle){LOG=[];
+ const code=S&&!fromTitle?await enc(S):'';
+ screen(`<div class="win"><h2 class="h" style="margin-top:0">データの ひきつぎ</h2>
+ <p class="note" style="margin-top:0">べつの ページや べつの 端末で つづきを あそぶための しくみ。<br>① いままで あそんでいた ページで「かきだす」の コードを コピーする。<br>② あたらしい ページの「よみこむ」に はりつけて よみこむ。</p>
+ ${S&&!fromTitle?`<h2 class="h">かきだす（この データを ほかへ もっていく）</h2><textarea id="xo" class="nm" readonly rows="4" style="width:100%"></textarea><div class="list" style="margin-top:6px">${btn('コードを コピー',async()=>{const t=$('#xo');t.select();let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(e2){}}$('#xm').textContent=ok?'コピーしました！ あたらしい ページの「よみこむ」に はりつけてね。':'コピーできなかったので、上の 文字を ぜんぶ えらんで コピーしてね。'},'pri')}</div><p class="note" id="xm"></p>`:''}
+ <h2 class="h">よみこむ（ほかで あそんだ データを もってくる）</h2><textarea id="xi" class="nm" rows="4" style="width:100%" placeholder="CHURA1 で はじまる コードを はりつける"></textarea>
+ <div class="list" style="margin-top:6px">${btn('よみこむ',async()=>{let o;try{o=await dec($('#xi').value)}catch(e){await ask('コードが よみこめませんでした。さいごまで ぜんぶ コピーできているか たしかめてね。',['OK']);return}
+  const n=o.party.length+o.farm.length;if(await ask(`なかま ${n}体・${o.gold}G の データが みつかりました。いまの データの かわりに これで あそびますか？`,['よみこむ','やめる'])!==0)return;
+  S=o;norm();await save();town('データを ひきついだ！ おかえりなさい！')},'pri')}${btn('もどる',()=>fromTitle||!S?title():town())}</div></div>`);
+ if(code)$('#xo').value=code}
 
 /* ========= save ========= */
 const within=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
