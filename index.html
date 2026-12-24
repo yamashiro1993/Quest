@@ -90,11 +90,11 @@ td:last-child{text-align:right}
 .track span{height:22px;border-radius:5px;background:#f3e3bf22;font-size:12px;text-align:center;line-height:22px}
 .track .done{background:var(--sea)}.track .now{background:var(--sun);color:#3a2300}
 .track span:last-child{background:var(--coral)}
-.fuse{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;text-align:center}
+.fuse{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center;text-align:center}
 .slot{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px}
 .slot svg{width:90px;height:90px}
 .op{font-size:26px;color:var(--sun)}
-@media(max-width:560px){.fuse{grid-template-columns:1fr 1fr}.op{display:none}.fuse .res{grid-column:1/-1}}
+@media(max-width:560px){.fuse{grid-template-columns:1fr 1fr 1fr}.fuse .slot svg{width:64px;height:64px}.op{display:none}.fuse .res{grid-column:1/-1}}
 .book{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .book div{text-align:center;font-size:13px;padding:6px}
 .book svg{width:72px;height:72px}
@@ -295,6 +295,8 @@ const ITEMS={
  sanpin:{n:'さんぴん茶',p:40,d:'MPを 20 かいふく'},
  nuchi:{n:'ぬちぐすいの実',p:150,d:'ちからつきた なかまを HP半分で いきかえらせる'},
  chin:{n:'ちんすこう',p:60,d:'バトル中に つかうと スカウトが せいこうしやすくなる'},
+ kuga1:{n:'シークヮーサーの実',p:500,lv:1,d:'たべると レベルが 1 あがる（なかま・牧場で つかう）'},
+ kuga10:{n:'きんの シークヮーサー',p:30000,lv:10,d:'たべると レベルが 10 あがる（なかま・牧場で つかう）'},
 };
 
 /* ========= sprites ========= */
@@ -453,14 +455,14 @@ async function inn(){const cost=Math.max(5,S.party.reduce((a,m)=>a+m.lv,0)*2);
  if(await ask(`民宿「てぃーだ荘」 ひと晩 ${cost}G です。とまりますか？`,['とまる','やめる'])!==0)return;
  if(S.gold<cost){await say('ゴールドが たりない…',0);return}
  S.gold-=cost;healAll();town('ぐっすり ねむった。なかまたちは すっかり 元気に なった！')}
-function shop(){LOG=[];const draw=()=>{screen(`<div class="win"><h2 class="h" style="margin-top:0">まちやぐゎー</h2><p class="note">「めんそーれ！ なんでも そろってるよ～」</p><div class="list">${Object.entries(ITEMS).map(([k,it])=>btn(`${it.n}　${it.p}G<small>${it.d}　（もっている：${S.items[k]||0}）</small>`,async()=>{if(S.gold<it.p){await ask('ゴールドが たりないよ～',['OK']);return}S.gold-=it.p;S.items[k]=(S.items[k]||0)+1;draw()},'',S.gold<it.p)).join('')}</div><div class="list" style="margin-top:10px">${btn('まちに もどる',()=>town())}</div></div>`)};draw()}
+function shop(){LOG=[];const draw=()=>{screen(`<div class="win"><h2 class="h" style="margin-top:0">まちやぐゎー</h2><p class="note">「めんそーれ！ なんでも そろってるよ～」</p><div class="list">${Object.entries(ITEMS).map(([k,it])=>btn(`${it.n}　${it.p}G<small>${it.d}　（もっている：${S.items[k]||0}）</small>`,async()=>{if(S.gold<it.p){await ask('ゴールドが たりないよ～',['OK']);return}S.gold-=it.p;S.items[k]=(S.items[k]||0)+1;draw()},'',S.gold<it.p)+(it.lv?btn(`${it.n}を 10こ かう　${it.p*10}G`,()=>{if(S.gold<it.p*10)return;S.gold-=it.p*10;S.items[k]=(S.items[k]||0)+10;draw()},'sm',S.gold<it.p*10):'')).join('')}</div><div class="list" style="margin-top:10px">${btn('まちに もどる',()=>town())}</div></div>`)};draw()}
 
 /* ========= party / farm ========= */
 function partyView(){LOG=[];screen(`<div class="win"><h2 class="h" style="margin-top:0">パーティ（${S.party.length}/3）</h2><div class="list">${S.party.map(m=>monBtn(m,()=>detail(m))).join('')}</div>
  <h2 class="h">牧場（${S.farm.length}/${CAP-3}）</h2>${S.farm.length?`<div class="list">${S.farm.map(m=>monBtn(m,()=>detail(m))).join('')}</div>`:'<p class="note">まだ だれも いません。バトルで スカウトすると なかまが ふえます。</p>'}
  <div class="list" style="margin-top:12px">${btn('まちに もどる',()=>town())}</div></div>`)}
 function detail(m){const s=stat(m),sp=SP[m.sp],inP=S.party.includes(m);
- const items=['goya','sanpin','nuchi'].filter(k=>S.items[k]>0);
+ const items=['goya','sanpin','nuchi','kuga1','kuga10'].filter(k=>S.items[k]>0);
  screen(`<div class="win"><div class="det">${sprM(m)}<div>
  <h2 class="h" style="margin-top:0"><span id="mn"></span> ${RB(sp.r)}</h2>
  <p class="note" style="margin:0 0 6px">${m.shiny?'<span class="shn">ひかる</span> ':''}${sp.n}　${FAM[sp.f]}けい　${m.gen?`配合 ${m.gen}回`:''}<br>${sp.t}</p>
@@ -475,10 +477,12 @@ function detail(m){const s=stat(m),sp=SP[m.sp],inP=S.party.includes(m);
  $('#mn').textContent=m.name}
 function swapIn(m){screen(`<div class="win"><p style="margin-top:0">だれと いれかえますか？</p><div class="list">${S.party.map(p=>monBtn(p,()=>{const i=S.party.indexOf(p);S.party[i]=m;S.farm[S.farm.indexOf(m)]=p;partyView()})).join('')}</div><div class="list" style="margin-top:10px">${btn('やめる',()=>detail(m))}</div></div>`)}
 function rename(m){screen(`<div class="win"><p style="margin-top:0">あたらしい なまえ（8文字まで）</p><input class="nm" id="nmi" maxlength="8"><div class="list" style="margin-top:10px">${btn('けってい',()=>{const v=$('#nmi').value.trim();if(v)m.name=v;detail(m)},'pri')}${btn('やめる',()=>detail(m))}</div></div>`);const i=$('#nmi');i.value=m.name;i.focus();i.addEventListener('keydown',e=>{if(e.key==='Enter'){const v=i.value.trim();if(v)m.name=v;detail(m)}})}
+const m_lvmax=t=>t.lv>=99;
 function itemEffect(k,t,inBattle){
  if(k==='goya'){if(t.hp<=0)return{msg:'しかし なにも おこらなかった。'};const v=Math.min(40,MHP(t)-t.hp);t.hp+=v;return{used:1,msg:`${t.name}の HPが ${v} かいふくした！`,heal:v}}
  if(k==='sanpin'){if(t.hp<=0)return{msg:'しかし なにも おこらなかった。'};const v=Math.min(20,MMP(t)-t.mp);t.mp+=v;return{used:1,msg:`${t.name}の MPが ${v} かいふくした！`}}
  if(k==='nuchi'){if(t.hp>0)return{msg:'しかし なにも おこらなかった。'};t.hp=Math.ceil(MHP(t)/2);if(t.st)t.st={};return{used:1,msg:`${t.name}は いきかえった！`,heal:t.hp}}
+ if(ITEMS[k].lv){if(inBattle)return{msg:'バトル中は つかえない。'};if(m_lvmax(t))return{msg:`${t.name}は もう レベル99。これ以上 あがらない。`};const out=[];for(let i=0;i<ITEMS[k].lv&&t.lv<99;i++){t.exp=Math.max(t.exp,need(t.lv));out.push(...gainExp(t,0))}const s=stat(t);t.hp=Math.max(t.hp,0)&&s.hp;t.mp=s.mp;sfx('lv');return{used:1,msg:[`${t.name}は レベル${t.lv}に あがった！`,...out.filter(x=>!x.includes('レベル'))].join(' ')}}
  if(k==='chin'){if(!inBattle)return{msg:'バトル中に つかおう。'};B.cookie=1;return{used:1,msg:'ちんすこうの あまい かおりが ただよう…。スカウトが せいこうしやすくなった！'}}
 }
 
@@ -541,7 +545,7 @@ function pickAlly(cb,dead,back){const L=S.party.filter(m=>dead?m.hp<=0:m.hp>0);s
 function skillMenu(m){setCmd('スキルを えらぶ',[...m.skills.map(id=>{const s=SK[id],dis=m.mp<s.mp||(s.t==='a1dead'&&!S.party.some(x=>x.hp<=0));
  return btn(`${s.n}<small>MP${s.mp}　${sdesc(s)}</small>`,()=>{const push=t=>{ACTS.push({u:m,k:'sk',id,t});nextMon()};
   if(s.t==='e1')pickFoe(push,()=>skillMenu(m));else if(s.t==='a1')pickAlly(push,0,()=>skillMenu(m));else if(s.t==='a1dead')pickAlly(push,1,()=>skillMenu(m));else push(null)},'',dis)}),btn('もどる',monCmd)])}
-function itemMenu(m){const ks=Object.keys(ITEMS).filter(k=>S.items[k]>0);
+function itemMenu(m){const ks=Object.keys(ITEMS).filter(k=>S.items[k]>0&&!ITEMS[k].lv);
  setCmd('どうぐを えらぶ',[...ks.map(k=>btn(`${ITEMS[k].n}（${S.items[k]}）`,()=>{const push=t=>{S.items[k]--;ACTS.push({u:m,k:'item',id:k,t});nextMon()};
   if(k==='chin')push(null);else pickAlly(push,k==='nuchi',()=>itemMenu(m))})),btn('もどる',monCmd)])}
 function scoutMenu(){pickFoe(t=>runTurn([{k:'scout',u:S.party.find(m=>m.hp>0),t}]),cmdTop)}
@@ -664,31 +668,32 @@ function ownCount(){return Object.keys(SP).filter(k=>S.own[k]).length}
 function bookRewards(){const out=[];while(S.bk<BOOKR.length&&ownCount()>=BOOKR[S.bk][0]){const [n,lab,f]=BOOKR[S.bk];const r=f();S.bk++;out.push(`ずかん ${n}しゅるい たっせい！ ごほうび：${lab}${typeof r==='string'?'（'+r+'）':''}`)}return out}
 
 /* ========= fusion ========= */
-let FZ=[null,null];
-function fuseResult(a,b){const r=REC[rk(a.sp,b.sp)];if(r)return r;const fa=SP[a.sp].f,tgt=Math.min(5,Math.floor((SP[a.sp].r+SP[b.sp].r)/2)+1);
- const c=Object.keys(SP).filter(k=>SP[k].f===fa&&SP[k].r<=tgt&&SP[k].r<6).sort((x,y)=>SP[y].r-SP[x].r);return c[0]||a.sp}
-function inherit(a,b){return [...new Set([...a.skills,...b.skills])].sort((x,y)=>SK[y].mp-SK[x].mp).slice(0,4)}
+let FZ=[null,null,null];
+function fuseRec(a,b,c){const ps=c?[[a,b],[a,c],[b,c]]:[[a,b]];let best=null,key=null;for(const [x,y] of ps){const r=REC[rk(x.sp,y.sp)];if(r&&(!best||SP[r].r>SP[best].r)){best=r;key=rk(x.sp,y.sp)}}return best?{r:best,key}:null}
+function fuseResult(a,b,c){const f=fuseRec(a,b,c);if(f)return f.r;const fa=SP[a.sp].f,tgt=Math.min(5,Math.floor((SP[a.sp].r+SP[b.sp].r+(c?SP[c.sp].r:0))/(c?3:2))+(c?2:1));
+ const cs=Object.keys(SP).filter(k=>SP[k].f===fa&&SP[k].r<=tgt&&SP[k].r<6).sort((x,y)=>SP[y].r-SP[x].r);return cs[0]||a.sp}
+function inherit(a,b,c){return [...new Set([...a.skills,...b.skills,...(c?c.skills:[])])].sort((x,y)=>SK[y].mp-SK[x].mp).slice(0,c?6:4)}
 function fusion(){LOG=[];FZ=FZ.map(m=>m&&(S.party.includes(m)||S.farm.includes(m))?m:null);
  const all=S.party.concat(S.farm),ok=all.filter(m=>m.lv>=10);
  const slot=(m,lab,i)=>btn(m?`${sprM(m)}<b style="font-weight:normal">${esc(m.name)}</b><span class="note">Lv${m.lv}</span>`:`<span class="note">${lab}<br>（下から えらぶ）</span>`,()=>{FZ[i]=null;fusion()},'slot');
  let res='<div class="win slot res"><span class="note">？</span></div>',inh=[],rs=null;
- if(FZ[0]&&FZ[1]){rs=fuseResult(FZ[0],FZ[1]);inh=inherit(FZ[0],FZ[1]);const kn=S.own[rs];res=`<div class="win slot res">${kn?spr(rs):`<svg viewBox="0 0 100 100" style="filter:brightness(0);opacity:.6"><g ${OL}>${DR[SP[rs].d](SP[rs].c,SP[rs].o||{})}</g></svg>`}<b style="font-weight:normal">${kn?SP[rs].n:'？？？'}</b><span class="note">${RB(SP[rs].r)} ${FAM[SP[rs].f]}</span></div>`}
- screen(`<div class="win"><h2 class="h" style="margin-top:0">配合の御嶽</h2><p class="note" style="margin-top:0">Lv10 いじょうの 2体の マブイを ひとつに して、あたらしい モンスターを 生みだす。生まれる子は Lv1 から だが、親の つよさの一部と スキルを うけつぐ。<br>「血統」の親の けいとうが 子に つたわる。</p>
- <div class="fuse">${slot(FZ[0],'血統',0)}<span class="op">＋</span>${slot(FZ[1],'あいて',1)}<span class="op">＝</span>${res}</div>
+ if(FZ[0]&&FZ[1]){rs=fuseResult(FZ[0],FZ[1],FZ[2]);inh=inherit(FZ[0],FZ[1],FZ[2]);const kn=S.own[rs];res=`<div class="win slot res">${kn?spr(rs):`<svg viewBox="0 0 100 100" style="filter:brightness(0);opacity:.6"><g ${OL}>${DR[SP[rs].d](SP[rs].c,SP[rs].o||{})}</g></svg>`}<b style="font-weight:normal">${kn?SP[rs].n:'？？？'}</b><span class="note">${RB(SP[rs].r)} ${FAM[SP[rs].f]}</span></div>`}
+ screen(`<div class="win"><h2 class="h" style="margin-top:0">配合の御嶽</h2><p class="note" style="margin-top:0">Lv10 いじょうの 2体（3体でも OK！）の マブイを ひとつに して、あたらしい モンスターを 生みだす。生まれる子は Lv1 から だが、親の つよさの一部と スキルを うけつぐ。<br>「血統」の親の けいとうが 子に つたわる。<br>3体で 配合すると、うけつぐ つよさと スキルが ふえて、ランクも 上がりやすい！</p>
+ <div class="fuse">${slot(FZ[0],'血統',0)}<span class="op">＋</span>${slot(FZ[1],'あいて',1)}<span class="op">＋</span>${slot(FZ[2],'3体め<br>（なくても OK）',2)}<span class="op">＝</span>${res}</div>
  ${rs?`<p class="note">うけつぐ スキル：${inh.map(id=>SK[id].n).join('、')}</p>${btn('配合する！',()=>doFuse(rs,inh),'pri')}`:''}
- <h2 class="h">えらべる モンスター（Lv10 いじょう）</h2>${ok.length?`<div class="list">${ok.map(m=>monBtn(m,()=>{if(FZ.includes(m)){FZ[FZ.indexOf(m)]=null}else if(!FZ[0])FZ[0]=m;else if(!FZ[1])FZ[1]=m;else FZ[1]=m;fusion()},FZ.includes(m))).join('')}</div>`:'<p class="note">まだ Lv10 の モンスターが いない。ぼうけんで そだてよう。</p>'}
+ <h2 class="h">えらべる モンスター（Lv10 いじょう）</h2>${ok.length?`<div class="list">${ok.map(m=>monBtn(m,()=>{if(FZ.includes(m)){FZ[FZ.indexOf(m)]=null}else if(!FZ[0])FZ[0]=m;else if(!FZ[1])FZ[1]=m;else if(!FZ[2])FZ[2]=m;else FZ[2]=m;fusion()},FZ.includes(m))).join('')}</div>`:'<p class="note">まだ Lv10 の モンスターが いない。ぼうけんで そだてよう。</p>'}
  <div class="list" style="margin-top:12px">${btn('配合の うわさを きく',recipes)}${btn('まちに もどる',()=>town())}</div></div>`)}
-async function doFuse(rs,inh){const [a,b]=FZ;if(roster()<2)return;
- if(await ask(`${a.name}と ${b.name}を 配合しますか？ 2体は あたらしい いのちに うまれかわります。`,['配合する','やめる'])!==0)return;
- const sa=stat(a),sb=stat(b),plus={};K.forEach(k=>plus[k]=Math.round((sa[k]+sb[k])/2*.12)+Math.round(((a.plus[k]||0)+(b.plus[k]||0))*.25));
- [a,b].forEach(m=>{const L=S.party.includes(m)?S.party:S.farm;L.splice(L.indexOf(m),1)});
- const first=!S.own[rs];const sh=(a.shiny&&b.shiny)||((a.shiny||b.shiny)&&Math.random()<.3)||Math.random()<1/30;const c=mk(rs,1,{plus,inh,gen:Math.max(a.gen||0,b.gen||0)+1,shiny:sh});sfx('fuse');if(sh)setTimeout(()=>sfx('shiny'),700);const where=addMon(c);
- if(REC[rk(a.sp,b.sp)])S.rec[rk(a.sp,b.sp)]=1;FZ=[null,null];
- screen(`<div class="scene">${BG('nirai')}<div class="walk">${spr(rs,'',sh)}</div></div><div class="win" style="margin-top:8px"><p style="margin-top:0" id="fm"></p>${btn('ステータスを 見る',()=>detail(c),'pri')}${btn('配合の御嶽へ',fusion)}</div>`);
+async function doFuse(rs,inh){const [a,b,c]=FZ;const ps=FZ.filter(Boolean);if(roster()<ps.length)return;
+ if(await ask(`${ps.map(m=>m.name).join('と ')}を 配合しますか？ ${ps.length}体は あたらしい いのちに うまれかわります。`,['配合する','やめる'])!==0)return;
+ const sa=stat(a),sb=stat(b),plus={};const sc=c?stat(c):null;K.forEach(k=>plus[k]=c?Math.round((sa[k]+sb[k]+sc[k])/3*.18)+Math.round(((a.plus[k]||0)+(b.plus[k]||0)+(c.plus[k]||0))*.25):Math.round((sa[k]+sb[k])/2*.12)+Math.round(((a.plus[k]||0)+(b.plus[k]||0))*.25));
+ ps.forEach(m=>{const L=S.party.includes(m)?S.party:S.farm;L.splice(L.indexOf(m),1)});
+ const first=!S.own[rs];const nsh=ps.filter(m=>m.shiny).length;const sh=nsh>=2||(nsh&&Math.random()<.3)||Math.random()<(c?1/15:1/30);const ch=mk(rs,1,{plus,inh,gen:Math.max(...ps.map(m=>m.gen||0))+1,shiny:sh});sfx('fuse');if(sh)setTimeout(()=>sfx('shiny'),700);const where=addMon(ch);
+ const fr=fuseRec(a,b,c);if(fr)S.rec[fr.key]=1;FZ=[null,null,null];
+ screen(`<div class="scene">${BG('nirai')}<div class="walk">${spr(rs,'',sh)}</div></div><div class="win" style="margin-top:8px"><p style="margin-top:0" id="fm"></p>${btn('ステータスを 見る',()=>detail(ch),'pri')}${btn('配合の御嶽へ',fusion)}</div>`);
  $('#fm').textContent=`まばゆい ひかりの なかから ${sh?'ひかる ':''}${SP[rs].n}が うまれた！${first?'（はじめて 出会った モンスターだ！）':''} ${where}に くわわった。`}
 function recipes(){screen(`<div class="win"><h2 class="h" style="margin-top:0">配合の うわさ</h2><p class="note" style="margin-top:0">御嶽の ノロ（神女）が おしえてくれた とくべつな 組みあわせ。じゅんばんは どちらでも よい。</p>
  ${RECL.map(([a,b,c])=>{const n=x=>S.seen[x]?SP[x].n:'？？？';return `<div class="recp">${n(a)} ＋ ${n(b)} → ${S.rec[rk(a,b)]||S.own[c]?SP[c].n:'？？？'}</div>`}).join('')}
- <p class="note">うわさに ない 組みあわせでは、血統の けいとうで ランクが ひとつ上の モンスターが 生まれやすい。</p>${btn('もどる',fusion)}</div>`)}
+ <p class="note">うわさに ない 組みあわせでは、血統の けいとうで ランクが ひとつ上の モンスターが 生まれやすい。3体で 配合すると、どれか 2体が うわさの 組みあわせなら その モンスターが 生まれるよ。</p>${btn('もどる',fusion)}</div>`)}
 
 /* ========= book ========= */
 function book(){const ids=Object.keys(SP).sort((a,b)=>Object.keys(FAM).indexOf(SP[a].f)-Object.keys(FAM).indexOf(SP[b].f)||SP[a].r-SP[b].r);
