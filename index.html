@@ -701,7 +701,7 @@ function bookRewards(){const out=[];while(S.bk<BOOKR.length&&ownCount()>=BOOKR[S
 /* ========= fusion ========= */
 let FZ=[null,null,null];
 function fuseRec(a,b,c){const ps=c?[[a,b],[a,c],[b,c]]:[[a,b]];let best=null,key=null;for(const [x,y] of ps){const r=REC[rk(x.sp,y.sp)];if(r&&(!best||SP[r].r>SP[best].r)){best=r;key=rk(x.sp,y.sp)}}return best?{r:best,key}:null}
-function fuseResult(a,b,c){const f=fuseRec(a,b,c);if(f)return f.r;const fa=SP[a.sp].f,tgt=Math.min(5,Math.floor((SP[a.sp].r+SP[b.sp].r+(c?SP[c.sp].r:0))/(c?3:2))+(c?2:1));
+function fuseResult(a,b,c){if(a.sp===b.sp&&(!c||c.sp===a.sp))return a.sp;const f=fuseRec(a,b,c);if(f)return f.r;const fa=SP[a.sp].f,tgt=Math.min(5,Math.floor((SP[a.sp].r+SP[b.sp].r+(c?SP[c.sp].r:0))/(c?3:2))+(c?2:1));
  const cs=Object.keys(SP).filter(k=>SP[k].f===fa&&SP[k].r<=tgt&&SP[k].r<6).sort((x,y)=>SP[y].r-SP[x].r);return cs[0]||a.sp}
 function inherit(a,b,c){return [...new Set([...a.skills,...b.skills,...(c?c.skills:[])])].sort((x,y)=>SK[y].mp-SK[x].mp).slice(0,c?6:4)}
 function fusion(){LOG=[];FZ=FZ.map(m=>m&&(S.party.includes(m)||S.farm.includes(m))?m:null);
@@ -709,7 +709,7 @@ function fusion(){LOG=[];FZ=FZ.map(m=>m&&(S.party.includes(m)||S.farm.includes(m
  const slot=(m,lab,i)=>btn(m?`${sprM(m)}<b style="font-weight:normal">${esc(m.name)}</b><span class="note">Lv${m.lv}</span>`:`<span class="note">${lab}<br>（下から えらぶ）</span>`,()=>{FZ[i]=null;fusion()},'slot');
  let res='<div class="win slot res"><span class="note">？</span></div>',inh=[],rs=null;
  if(FZ[0]&&FZ[1]){rs=fuseResult(FZ[0],FZ[1],FZ[2]);inh=inherit(FZ[0],FZ[1],FZ[2]);const kn=S.own[rs];res=`<div class="win slot res">${kn?spr(rs):`<svg viewBox="0 0 100 100" style="filter:brightness(0);opacity:.6"><g ${OL}>${DR[SP[rs].d](SP[rs].c,SP[rs].o||{})}</g></svg>`}<b style="font-weight:normal">${kn?SP[rs].n:'？？？'}</b><span class="note">${RB(SP[rs].r)} ${FAM[SP[rs].f]}</span></div>`}
- screen(`<div class="win"><h2 class="h" style="margin-top:0">配合の御嶽</h2><p class="note" style="margin-top:0">Lv10 いじょうの 2体（3体でも OK！）の マブイを ひとつに して、あたらしい モンスターを 生みだす。生まれる子は Lv1 から だが、親の つよさの一部と スキルを うけつぐ。<br>「血統」の親の けいとうが 子に つたわる。<br>3体で 配合すると、うけつぐ つよさと スキルが ふえて、ランクも 上がりやすい！</p>
+ screen(`<div class="win"><h2 class="h" style="margin-top:0">配合の御嶽</h2><p class="note" style="margin-top:0">Lv10 いじょうの 2体（3体でも OK！）の マブイを ひとつに して、あたらしい モンスターを 生みだす。生まれる子は Lv1 から だが、親の つよさの一部と スキルを うけつぐ。<br>「血統」の親の けいとうが 子に つたわる。<br>3体で 配合すると、うけつぐ つよさと スキルが ふえて、ランクも 上がりやすい！<br>おなじ モンスターどうしなら、おなじ モンスターが 生まれる。</p>
  <div class="fuse">${slot(FZ[0],'血統',0)}<span class="op">＋</span>${slot(FZ[1],'あいて',1)}<span class="op">＋</span>${slot(FZ[2],'3体め<br>（なくても OK）',2)}<span class="op">＝</span>${res}</div>
  ${rs?`<p class="note">うけつぐ スキル：${inh.map(id=>SK[id].n).join('、')}</p>${btn('配合する！',()=>doFuse(rs,inh),'pri')}`:''}
  <h2 class="h">えらべる モンスター（Lv10 いじょう）</h2>${ok.length?`<div class="list">${ok.map(m=>monBtn(m,()=>{if(FZ.includes(m)){FZ[FZ.indexOf(m)]=null}else if(!FZ[0])FZ[0]=m;else if(!FZ[1])FZ[1]=m;else if(!FZ[2])FZ[2]=m;else FZ[2]=m;fusion()},FZ.includes(m))).join('')}</div>`:'<p class="note">まだ Lv10 の モンスターが いない。ぼうけんで そだてよう。</p>'}
@@ -724,7 +724,7 @@ async function doFuse(rs,inh){const [a,b,c]=FZ;const ps=FZ.filter(Boolean);if(ro
  $('#fm').textContent=`まばゆい ひかりの なかから ${sh?'ひかる ':''}${SP[rs].n}が うまれた！${first?'（はじめて 出会った モンスターだ！）':''} ${where}に くわわった。`}
 function recipes(){screen(`<div class="win"><h2 class="h" style="margin-top:0">配合の うわさ</h2><p class="note" style="margin-top:0">御嶽の ノロ（神女）が おしえてくれた とくべつな 組みあわせ。じゅんばんは どちらでも よい。</p>
  ${RECL.map(([a,b,c])=>{const n=x=>S.seen[x]?SP[x].n:'？？？';return `<div class="recp">${n(a)} ＋ ${n(b)} → ${S.rec[rk(a,b)]||S.own[c]?SP[c].n:'？？？'}</div>`}).join('')}
- <p class="note">うわさに ない 組みあわせでは、血統の けいとうで ランクが ひとつ上の モンスターが 生まれやすい。3体で 配合すると、どれか 2体が うわさの 組みあわせなら その モンスターが 生まれるよ。</p>${btn('もどる',fusion)}</div>`)}
+ <p class="note">うわさに ない 組みあわせでは、血統の けいとうで ランクが ひとつ上の モンスターが 生まれやすい。3体で 配合すると、どれか 2体が うわさの 組みあわせなら その モンスターが 生まれるよ。<br>おなじ モンスターどうしで 配合すると、おなじ モンスターが 生まれる（つよさを うけついで パワーアップ！）。</p>${btn('もどる',fusion)}</div>`)}
 
 /* ========= book ========= */
 function book(){const ids=Object.keys(SP).sort((a,b)=>Object.keys(FAM).indexOf(SP[a].f)-Object.keys(FAM).indexOf(SP[b].f)||SP[a].r-SP[b].r);
