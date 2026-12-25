@@ -94,6 +94,7 @@ td:last-child{text-align:right}
 .slot{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px}
 .slot svg{width:90px;height:90px}
 .op{font-size:26px;color:var(--sun)}
+@media(max-width:440px){.top h1 small{display:none}.top h1{font-size:19px}.top{gap:6px;padding:8px 10px}}
 @media(max-width:560px){.fuse{grid-template-columns:1fr 1fr 1fr}.fuse .slot svg{width:64px;height:64px}.op{display:none}.fuse .res{grid-column:1/-1}}
 .book{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .book div{text-align:center;font-size:13px;padding:6px}
@@ -485,7 +486,7 @@ function town(msg){B=null;EX=null;LOG=[];
  screen(`<div class="scene">${BG('town')}<div class="walk">${S.party.map(m=>sprM(m,m.hp<=0?'ko':'')).join('')}</div><div class="tag">ちゅらの里</div></div>
  <div class="row stats" id="stats"></div>
  <div class="row bottom"><div class="win log" id="log"></div><div class="win"><div class="menu">
- ${btn('ぼうけんに でる',worldMap,'pri')}${btn('やどや<small>HP・MP 全回復</small>',inn)}${btn('まちやぐゎー<small>どうぐ屋</small>',shop)}${btn('なかま・牧場',partyView)}${btn('配合の御嶽<small>はいごう</small>',fusion)}${btn('エイサー大会<small>とうぎじょう</small>',arena)}${btn('ずかん',book)}${btn('セーブ',doSave)}${btn('データの ひきつぎ',()=>transfer(0))}${btn('タイトルへ',async()=>{if(await ask('タイトルに もどりますか？（セーブしていない 進行は きえます）',['もどる','やめる'])===0)title()})}
+ ${btn('ぼうけんに でる',worldMap,'pri')}${btn('やどや<small>HP・MP 全回復</small>',inn)}${btn('まちやぐゎー<small>どうぐ屋</small>',shop)}${btn('なかま・牧場',partyView)}${btn('配合の御嶽<small>はいごう</small>',fusion)}${btn('エイサー大会<small>とうぎじょう</small>',arena)}${btn('ともだちと たいせん<small>コードで たたかう</small>',vsMenu)}${btn('ずかん',book)}${btn('セーブ',doSave)}${btn('データの ひきつぎ',()=>transfer(0))}${btn('タイトルへ',async()=>{if(await ask('タイトルに もどりますか？（セーブしていない 進行は きえます）',['もどる','やめる'])===0)title()})}
  </div></div></div>`);
  updStats();const rw=bookRewards();if(msg)say(msg,0);else say(S.title===7?'南十字の 勇者が 里に いる！！ みんなの あこがれだ！':S.title===6?'ちゅらモン はかせが 里に いる！ ずかんを ぜんぶ うめた すごい人だ！':S.title===5?'ちゅらしまの あるじが 里に いる！！':S.title===4?'マブイの おうさまが 里に いる！':S.title===3?'かみの マブイ使いが 里に いる。':S.title===2?'ほしの マブイ使いが 里に いる。':S.title?'でんせつの マブイ使いが 里に いる。':'ちゅらの里に いる。',0);
  if(rw.length){sfx('lv');rw.forEach(t=>say(t,0));updTop()}
@@ -565,7 +566,7 @@ function startBattle(boss,ar){const A=ar?{bg:'arena',n:ar.cup.n}:AREAS[EX.a];let
  const cnt={};en.forEach(e=>cnt[e.sp]=(cnt[e.sp]||0)+1);const idx={};en.forEach(e=>{if(cnt[e.sp]>1){idx[e.sp]=(idx[e.sp]||0)+1;e.name+='ABC'[idx[e.sp]-1]}});
  S.party.forEach(m=>{m.st={};m.guard=0});
  B={en,boss,arena:ar,cookie:0,busy:1};LOG=[];
- screen(`<div class="scene">${BG(A.bg)}<div class="foes" id="foes"></div><div class="tag">${ar?`${ar.cup.n} ${ar.round}かいせん`:boss?'ボスせん':A.n}</div></div><div class="row stats" id="stats"></div><div class="row bottom"><div class="win log" id="log"></div><div class="win cmd" id="cmd"></div></div>`);
+ screen(`<div class="scene">${BG(A.bg)}<div class="foes" id="foes"></div><div class="tag">${ar?`${ar.vs?esc(ar.rival)+'と たいせん':ar.cup.n+' '+ar.round+'かいせん'}`:boss?'ボスせん':A.n}</div></div><div class="row stats" id="stats"></div><div class="row bottom"><div class="win log" id="log"></div><div class="win cmd" id="cmd"></div></div>`);
  updAll();
  (async()=>{if(en.some(e=>e.shiny)){sfx('shiny');await say('なにか キラキラ ひかっている…！',700)}if(ar)await say(`${ar.rival}の チームが しょうぶを いどんできた！`);else await say(boss?`${en[0].name}が たちはだかった！`:en.length>1?`${en.map(e=>e.name).join('と ')}が あらわれた！`:`${en[0].name}が あらわれた！`);cmdTop()})()}
 function updFoes(sel){const f=$('#foes');if(!f)return;f.innerHTML=B.en.map((e,i)=>`<div class="foe ${e.boss?'big':''} ${e.hp<=0||e.gone?'dead':''} ${sel&&e.hp>0&&!e.gone?'sel':''}" id="e${i}" ${sel&&e.hp>0&&!e.gone?`data-c="${sel[i]}"`:''}>${spr(e.sp,'',e.shiny)}<b>${e.shiny?'<span class="shn">ひかる</span> ':''}${esc(e.name)} Lv${e.lv}</b><i class="bar"><u style="width:${Math.max(0,e.hp/MHP(e)*100)}%"></u></i></div>`).join('')}
@@ -593,7 +594,7 @@ function itemMenu(m){const ks=Object.keys(ITEMS).filter(k=>S.items[k]>0&&!ITEMS[
 function scoutMenu(){pickFoe(t=>runTurn([{k:'scout',u:S.party.find(m=>m.hp>0),t}]),cmdTop)}
 
 function phys(u,t,mult){const a=stat(u),d=stat(t);const atk=a.atk*(u.st?.atk?1.5:1),def=d.def*(t.st?.def?1.5:1)*(t.st?.weak?.6:1);const crit=Math.random()<1/22;let v=crit?atk*mult*.62:(atk*mult/2-def/4);v=Math.max(1,v)*R(.85,1.15);if(t.guard&&!crit)v/=2;return{v:Math.max(1,Math.round(v)),crit}}
-function mag(u,t,s){const a=stat(u);let v=s.p*(.5+a.int/40)*R(.9,1.1)*(isFoe(u)?(u.boss?(SP[u.sp].r>=9?.33:SP[u.sp].r>=8?.38:.5):.7):1);const em=EL[s.el]?.[SP[t.sp].f]||1;v*=em;if(t.guard)v/=2;if(t.st?.weak)v*=1.15;return{v:Math.max(1,Math.round(v)),em}}
+function mag(u,t,s){const a=stat(u);let v=s.p*(.5+a.int/40)*R(.9,1.1)*(isFoe(u)&&!u.vs?(u.boss?(SP[u.sp].r>=9?.33:SP[u.sp].r>=8?.38:.5):.7):1);const em=EL[s.el]?.[SP[t.sp].f]||1;v*=em;if(t.guard)v/=2;if(t.st?.weak)v*=1.15;return{v:Math.max(1,Math.round(v)),em}}
 async function hurt(u,t,v,crit){if(crit){sfx('crit');await wait(120)}if(crit)await say(isFoe(u)?'つうこんの いちげき！':'かいしんの いちげき！',420);t.hp=Math.max(0,t.hp-v);fx(t,v);await say(`${t.name}に ${v}の ダメージ！`);
  if(t.hp<=0){t.st={};await say(isFoe(t)?`${t.name}を たおした！`:`${t.name}は ちからつきた…`)}
  else if(t.st?.sleep&&Math.random()<.5){t.st.sleep=0;await say(`${t.name}は めをさました！`)}}
@@ -655,7 +656,7 @@ function autoTurn(){ACTS=[];const foes=alive(B.en);
   let best=null,bv=est(m,null);for(const id of sk.filter(id=>SK[id].k==='phys'||SK[id].k==='mag')){const v=est(m,id);if(v>bv*1.15){bv=v;best=id}}
   const tgt=foes.slice().sort((a,b)=>a.hp-b.hp)[0];
   ACTS.push(best?{u:m,k:'sk',id:best,t:tgt}:{u:m,k:'atk',t:tgt})}runTurn(ACTS)}
-async function win(){const dead=B.en.filter(e=>!e.gone);let exp=0,g=0;sfx('win');
+async function win(){if(B.arena?.vs){sfx('win');await say(`${B.arena.rival}の チームに かった！`);return vsEnd(1)}const dead=B.en.filter(e=>!e.gone);let exp=0,g=0;sfx('win');
  dead.forEach(e=>{const f=RF[SP[e.sp].r]*(e.boss?5:1);exp+=Math.round((6+e.lv*5)*f*(1+e.lv/40));g+=Math.round((3+e.lv*2)*f*R(.8,1.2))});
  if(dead.length){await say(B.boss?`${dead[0].name}を うちまかした！`:'まものたちを やっつけた！');await say(`みんなは ${exp}ポイントの けいけんちを かくとく！`);S.gold+=g;updTop();await say(`${g}ゴールドを てにいれた！`);
   for(const m of S.party)if(m.hp>0)for(const t of gainExp(m,exp)){updStats();if(t.includes('レベル'))sfx('lv');await say(t,650)}}
@@ -677,6 +678,7 @@ async function win(){const dead=B.en.filter(e=>!e.gone);let exp=0,g=0;sfx('win')
 function cleanup(){S.party.forEach(m=>{delete m.st;delete m.guard})}
 function endBattle(){cleanup();B=null;if(EX){EX.busy=0;LOG=LOG.slice(-3);drawEx()}}
 async function lose(){await say('なかまは みんな ちからつきてしまった…',900);
+ if(B.arena?.vs)return vsEnd(0);
  if(B.arena){const c=B.arena.cup;cleanup();B=null;healAll();town(`${c.n}は ざんねん！ また ちょうせんしよう。（なかまは 元気に なった）`);return}const lost=Math.floor(S.gold/2);S.gold-=lost;cleanup();B=null;healAll();town(`里で 目を さました。（${lost}ゴールドを おとしてしまった…）`)}
 function ending(post,where){if(post===5){LOG=[];screen(`<div class="scene">${BG('summit')}<div class="walk">${spr('churashima')}${S.party.slice(0,2).map(m=>sprM(m)).join('')}</div><div class="ttl" style="justify-content:flex-start;padding-top:5%"><h2 style="font-size:clamp(28px,6vw,48px)">ちゅらしまの あるじ</h2></div></div>
  <div class="win" style="margin-top:8px"><p style="margin-top:0">チュラシマヌシは しずかに わらった。「きみたちは もう、この 島の 家族だよ。これからも ずっと いっしょに あそぼう」</p><p>SSSSランク チュラシマヌシが なかまに なった！（${where}へ）　ごほうびに 500000G も もらった！<br>もう1体の SSSSランク「ニジシーサー」は、ニライリュウジン ＋ ウフシーサー の 配合で 生まれるらしい…。<br>…南の 海の むこうに、まだ 見たことの ない 島が あるらしい！</p>${btn('里に もどる',()=>town('島の あるじと いっしょに 里へ かえってきた！'),'pri')}</div>`);return}
@@ -707,6 +709,30 @@ async function arenaNext(){if(B){cleanup();B=null}
   sfx('lv');AR=null;town(`${c.n} 優勝！ おめでとう！ しょうきん ${g}G を もらった！${first?' ごほうびも もらった！':''}${extra}`);return}
  AR.round++;if(AR.round>1)S.party.forEach(m=>{if(m.hp>0){m.hp=Math.min(MHP(m),m.hp+Math.ceil(MHP(m)*.3));m.mp=Math.min(MMP(m),m.mp+Math.ceil(MMP(m)*.2))}});
  const ar={cup:AR.cup,round:AR.round,rival:pick(RIVAL),en:arenaTeam()};EX=null;startBattle(false,ar)}
+
+/* ========= versus (team code) ========= */
+let VS=null;
+async function vsMenu(){LOG=[];S.vsr??={w:0,l:0};const pn=S.pname||'';
+ const code=await encVS({n:pn||'ともだち',t:S.party.map(m=>({sp:m.sp,lv:m.lv,n:m.name,s:m.shiny?1:0,k:m.skills,p:m.plus}))});
+ screen(`<div class="win"><h2 class="h" style="margin-top:0">ともだちと たいせん</h2>
+ <p class="note" style="margin-top:0">① じぶんの「たいせんコード」を ともだちに おくる。<br>② ともだちの コードを「あいての コード」に はりつけて たたかう。<br>あいての チームは コンピューターが うごかすよ。おたがいに コードを おくりあえば、どっちも たたかえる！<br>たいせんでは けいけんちや ゴールドは へらないし ふえない。おわったら なかまは 元気に もどるよ。　せいせき：${S.vsr.w}しょう ${S.vsr.l}はい</p>
+ <h2 class="h">① じぶんの たいせんコード（いまの パーティ）</h2>
+ <div class="list" style="margin-bottom:6px">${S.party.map(m=>monBtn(m,()=>{})).join('')}</div>
+ <p class="note" style="margin:0">あなたの なまえ（8文字まで）</p><input class="nm" id="pn" maxlength="8" placeholder="なまえ">
+ <textarea id="vo" class="nm" readonly rows="3" style="width:100%;margin-top:6px"></textarea>
+ <div class="list" style="margin-top:6px">${btn('LINEで おくる',()=>{const n=($('#pn').value.trim()||'ともだち');window.open('https://line.me/R/msg/text/?'+encodeURIComponent(`ちゅらモン たいせんコード（${n}の チーム）\n${$('#vo').value}`),'_blank')},'pri')}${btn('コードを コピー',async()=>{const t=$('#vo');t.select();let ok=false;try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){try{ok=document.execCommand('copy')}catch(e2){}}$('#vm').textContent=ok?'コピーしました！ ともだちに おくってね。':'コピーできなかったので、上の 文字を ぜんぶ えらんで コピーしてね。'})}</div><p class="note" id="vm"></p>
+ <h2 class="h">② あいての コードで たたかう</h2><textarea id="vi" class="nm" rows="3" style="width:100%" placeholder="CHURAVS1 で はじまる コードを はりつける（LINEの メッセージ まるごとでも OK）"></textarea>
+ <div class="list" style="margin-top:6px">${btn('たたかう！',async()=>{let o;try{o=await decVS($('#vi').value)}catch(e){await ask('コードが よみこめませんでした。さいごまで ぜんぶ コピーできているか たしかめてね。',['OK']);return}VS=o;vsStart()},'pri')}${btn('まちに もどる',()=>town())}</div></div>`);
+ $('#vo').value=code;const pi=$('#pn');pi.value=pn;pi.addEventListener('change',()=>{S.pname=pi.value.trim().slice(0,8);vsMenu()})}
+async function vsStart(){const o=VS;
+ if(await ask(`${o.name}の チーム（${o.t.map(m=>m.name+' Lv'+m.lv).join('、')}）と たいせんしますか？ なかまは 全回復してから たたかうよ。`,['たたかう','やめる'])!==0)return;
+ healAll();const en=o.t.map(m=>{const e=mkE(m.sp,m.lv,0,1);e.name=m.name;e.shiny=m.shiny;e.plus=m.plus;if(m.skills.length)e.skills=m.skills.slice();e.vs=1;const st=stat(e);e.hp=st.hp;e.mp=st.mp;return e});
+ const cnt={};en.forEach(e=>cnt[e.name]=(cnt[e.name]||0)+1);const idx={};en.forEach(e=>{if(cnt[e.name]>1){idx[e.name]=(idx[e.name]||0)+1;e.name+='ABC'[idx[e.name]-1]}});
+ EX=null;AR=null;startBattle(false,{vs:1,cup:{n:'たいせん'},round:1,rival:o.name,en})}
+async function vsEnd(w){S.vsr??={w:0,l:0};if(w)S.vsr.w++;else S.vsr.l++;const name=B.arena.rival;cleanup();B=null;healAll();save(1);LOG=[];
+ screen(`<div class="scene">${BG('arena')}<div class="walk">${S.party.map(m=>sprM(m)).join('')}</div><div class="ttl" style="justify-content:flex-start;padding-top:5%"><h2 style="font-size:clamp(26px,6vw,44px)">${w?'かち！':'まけ…'}</h2></div></div>
+ <div class="win" style="margin-top:8px"><p style="margin-top:0" id="vr"></p>${btn('もういちど たたかう',vsStart,'pri')}${btn('たいせんメニューへ',vsMenu)}${btn('まちに もどる',()=>town())}</div>`);
+ $('#vr').textContent=(w?`${name}の チームに かった！ やったね！`:`${name}の チームに まけてしまった…。そだてて また ちょうせんしよう！`)+`（せいせき：${S.vsr.w}しょう ${S.vsr.l}はい）`}
 
 /* ========= book rewards ========= */
 function ownCount(){return Object.keys(SP).filter(k=>S.own[k]).length}
@@ -751,6 +777,9 @@ function book(){const ids=Object.keys(SP).sort((a,b)=>Object.keys(FAM).indexOf(S
 /* ========= transfer ========= */
 const b64e=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
 const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function encVS(o){const u=new TextEncoder().encode(JSON.stringify(o));try{if(window.CompressionStream){const z=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());return 'CHURAVS1Z:'+b64e(z)}}catch(e){}return 'CHURAVS1J:'+b64e(u)}
+async function decVS(t){t=t.replace(/\s+/g,'');const m=t.match(/CHURAVS1([ZJ]):([A-Za-z0-9+/=]+)/);if(!m)throw 0;let u=b64d(m[2]);if(m[1]==='Z')u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());const o=JSON.parse(new TextDecoder().decode(u));
+ const num=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));if(!o||!Array.isArray(o.t))throw 0;const t2=o.t.slice(0,3).filter(m=>m&&SP[m.sp]).map(m=>({sp:m.sp,lv:num(m.lv,1,99),name:String(m.n||SP[m.sp].n).slice(0,8),shiny:m.s?1:0,skills:(Array.isArray(m.k)?m.k:[]).filter(id=>SK[id]).slice(0,8),plus:Object.fromEntries(['hp','mp','atk','def','agi','int'].map(k=>[k,num(m.p?.[k],0,99999)]))}));if(!t2.length)throw 0;return{name:String(o.n||'ともだち').slice(0,8)||'ともだち',t:t2}}
 async function enc(o){const u=new TextEncoder().encode(JSON.stringify(o));try{if(window.CompressionStream){const z=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());return 'CHURA1Z:'+b64e(z)}}catch(e){}return 'CHURA1J:'+b64e(u)}
 async function dec(t){t=t.replace(/\s+/g,'');const m=t.match(/CHURA1([ZJ]):([A-Za-z0-9+/=]+)/);if(!m)throw 0;let u=b64d(m[2]);if(m[1]==='Z')u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());const o=JSON.parse(new TextDecoder().decode(u));if(!o||!Array.isArray(o.party)||!o.party.length||!Array.isArray(o.farm))throw 0;return o}
 async function transfer(fromTitle){LOG=[];
