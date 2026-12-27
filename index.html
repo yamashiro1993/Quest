@@ -94,7 +94,7 @@ td:last-child{text-align:right}
 .slot{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:14px}
 .slot svg{width:90px;height:90px}
 .op{font-size:26px;color:var(--sun)}
-@media(max-width:440px){.top h1 small{display:none}.top h1{font-size:19px}.top{gap:6px;padding:8px 10px}}
+@media(max-width:440px){.top h1 small{display:none}.top h1{font-size:17px}.top{gap:5px;padding:8px 8px}.top .pill,.top button{font-size:12px;padding-left:8px;padding-right:8px}}
 @media(max-width:560px){.fuse{grid-template-columns:1fr 1fr 1fr}.fuse .slot svg{width:64px;height:64px}.op{display:none}.fuse .res{grid-column:1/-1}}
 .book{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .book div{text-align:center;font-size:13px;padding:6px}
@@ -321,6 +321,7 @@ const ITEMS={
  chin:{n:'ちんすこう',p:60,d:'バトル中に つかうと スカウトが せいこうしやすくなる'},
  kuga1:{n:'シークヮーサーの実',p:500,lv:1,d:'たべると レベルが 1 あがる（なかま・牧場で つかう）'},
  kuga10:{n:'きんの シークヮーサー',p:30000,lv:10,d:'たべると レベルが 10 あがる（なかま・牧場で つかう）'},
+ kuga100:{n:'にじいろ シークヮーサー',p:300000,lv:100,d:'たべると レベルが 100 あがる（なかま・牧場で つかう）'},
 };
 
 /* ========= sprites ========= */
@@ -430,13 +431,14 @@ function BG(k){
 /* ========= monster logic ========= */
 function stat(m){const s=SP[m.sp],f=RF[s.r],g=1+(m.lv-1)*.11,o={};K.forEach((k,i)=>o[k]=Math.round(s.b[i]*f*g*(m.shiny?1.08:1))+(m.plus?.[k]||0));if(m.wild){o.hp=Math.round(o.hp*.85);o.atk=Math.round(o.atk*.85)}if(m.pw){['hp','atk','def','int'].forEach(k=>o[k]=Math.round(o[k]*m.pw))}if(m.boss){o.hp=Math.round(o.hp*2.5);o.atk=Math.round(o.atk*1.12);o.def=Math.round(o.def*1.1)}return o}
 const MHP=m=>stat(m).hp, MMP=m=>stat(m).mp;
-const need=lv=>Math.round(6*lv**1.8+4);
+const need0=lv=>Math.round(6*lv**1.8+4),MAXLV=999;
+const need=lv=>lv<100?need0(lv):Math.round(need0(99)*(1+(lv-99)*.02));
 function mk(sp,lv=1,o={}){const m={id:S.uid++,sp,name:SP[sp].n,lv,exp:0,plus:o.plus||{},skills:[],gen:o.gen||0};if(o.shiny)m.shiny=1;
  for(const [l,id] of SP[sp].sk) if(l<=lv&&!m.skills.includes(id))m.skills.push(id);
  (o.inh||[]).forEach(id=>{if(!m.skills.includes(id)&&m.skills.length<8)m.skills.push(id)});
  const s=stat(m);m.hp=s.hp;m.mp=s.mp;S.own[sp]=1;S.seen[sp]=1;return m}
 function mkE(sp,lv,boss,full){const e={sp,name:SP[sp].n,lv,plus:{},boss:boss?1:0,wild:boss||full?0:1,shiny:!boss&&!full&&Math.random()<1/40?1:0,st:{},skills:SP[sp].sk.filter(x=>x[0]<=lv).map(x=>x[1]).slice(-4)};const s=stat(e);e.hp=s.hp;e.mp=s.mp;S.seen[sp]=1;return e}
-function gainExp(m,x){const out=[];m.exp+=x;while(m.lv<99&&m.exp>=need(m.lv)){m.exp-=need(m.lv);const a=stat(m);m.lv++;const b=stat(m);m.hp=Math.min(b.hp,m.hp+b.hp-a.hp);m.mp=Math.min(b.mp,m.mp+b.mp-a.mp);out.push(`${m.name}は レベル${m.lv}に あがった！`);
+function gainExp(m,x){const out=[];m.exp+=x;while(m.lv<MAXLV&&m.exp>=need(m.lv)){m.exp-=need(m.lv);const a=stat(m);m.lv++;const b=stat(m);m.hp=Math.min(b.hp,m.hp+b.hp-a.hp);m.mp=Math.min(b.mp,m.mp+b.mp-a.mp);out.push(`${m.name}は レベル${m.lv}に あがった！`);
  for(const [l,id] of SP[m.sp].sk) if(l===m.lv&&!m.skills.includes(id)){if(m.skills.length<8){m.skills.push(id);out.push(`${m.name}は ${SK[id].n}を おぼえた！`)}else out.push(`${m.name}は ${SK[id].n}を おぼえられなかった…`)}}return out}
 const roster=()=>S.party.length+S.farm.length;
 function addMon(m){if(S.party.length<3){S.party.push(m);return 'パーティ'}S.farm.push(m);return '牧場'}
@@ -504,11 +506,11 @@ function partyView(){LOG=[];screen(`<div class="win"><h2 class="h" style="margin
  <h2 class="h">牧場（${S.farm.length}/${CAP-3}）</h2>${S.farm.length?`<div class="list">${S.farm.map(m=>monBtn(m,()=>detail(m))).join('')}</div>`:'<p class="note">まだ だれも いません。バトルで スカウトすると なかまが ふえます。</p>'}
  <div class="list" style="margin-top:12px">${btn('まちに もどる',()=>town())}</div></div>`)}
 function detail(m){const s=stat(m),sp=SP[m.sp],inP=S.party.includes(m);
- const items=['goya','sanpin','nuchi','kuga1','kuga10'].filter(k=>S.items[k]>0);
+ const items=['goya','sanpin','nuchi','kuga1','kuga10','kuga100'].filter(k=>S.items[k]>0);
  screen(`<div class="win"><div class="det">${sprM(m)}<div>
  <h2 class="h" style="margin-top:0"><span id="mn"></span> ${RB(sp.r)}</h2>
  <p class="note" style="margin:0 0 6px">${m.shiny?'<span class="shn">ひかる</span> ':''}${sp.n}　${FAM[sp.f]}けい　${m.gen?`配合 ${m.gen}回`:''}<br>${sp.t}</p>
- <table><tr><td>レベル</td><td>${m.lv}（つぎまで ${need(m.lv)-m.exp}）</td></tr>${K.map(k=>`<tr><td>${KN[k]}</td><td>${k==='hp'?m.hp+' / ':k==='mp'?m.mp+' / ':''}${s[k]}${m.plus[k]?` <span class="note">(+${m.plus[k]})</span>`:''}</td></tr>`).join('')}</table></div></div>
+ <table><tr><td>レベル</td><td>${m.lv}${m.lv>=MAXLV?'（MAX）':`（つぎまで ${need(m.lv)-m.exp}）`}</td></tr>${K.map(k=>`<tr><td>${KN[k]}</td><td>${k==='hp'?m.hp+' / ':k==='mp'?m.mp+' / ':''}${s[k]}${m.plus[k]?` <span class="note">(+${m.plus[k]})</span>`:''}</td></tr>`).join('')}</table></div></div>
  <h2 class="h">スキル</h2>${m.skills.map(id=>`<div class="sk">${SK[id].n}<span>MP${SK[id].mp}　${sdesc(SK[id])}</span></div>`).join('')}
  <p class="note">これから おぼえる：${sp.sk.filter(([l,id])=>!m.skills.includes(id)&&l>m.lv).map(([l,id])=>`Lv${l} ${SK[id].n}`).join('、')||'なし'}</p>
  <div class="list" style="margin-top:8px">${inP?btn('牧場に あずける',()=>{if(S.party.length<=1){ask('パーティには 1体 ひつようです。',['OK']);return}S.party.splice(S.party.indexOf(m),1);S.farm.push(m);partyView()},'',S.party.length<=1):btn('パーティに いれる',()=>{if(S.party.length>=3){swapIn(m);return}S.farm.splice(S.farm.indexOf(m),1);S.party.push(m);partyView()})}
@@ -519,12 +521,12 @@ function detail(m){const s=stat(m),sp=SP[m.sp],inP=S.party.includes(m);
  $('#mn').textContent=m.name}
 function swapIn(m){screen(`<div class="win"><p style="margin-top:0">だれと いれかえますか？</p><div class="list">${S.party.map(p=>monBtn(p,()=>{const i=S.party.indexOf(p);S.party[i]=m;S.farm[S.farm.indexOf(m)]=p;partyView()})).join('')}</div><div class="list" style="margin-top:10px">${btn('やめる',()=>detail(m))}</div></div>`)}
 function rename(m){screen(`<div class="win"><p style="margin-top:0">あたらしい なまえ（8文字まで）</p><input class="nm" id="nmi" maxlength="8"><div class="list" style="margin-top:10px">${btn('けってい',()=>{const v=$('#nmi').value.trim();if(v)m.name=v;detail(m)},'pri')}${btn('やめる',()=>detail(m))}</div></div>`);const i=$('#nmi');i.value=m.name;i.focus();i.addEventListener('keydown',e=>{if(e.key==='Enter'){const v=i.value.trim();if(v)m.name=v;detail(m)}})}
-const m_lvmax=t=>t.lv>=99;
+const m_lvmax=t=>t.lv>=MAXLV;
 function itemEffect(k,t,inBattle){
  if(k==='goya'){if(t.hp<=0)return{msg:'しかし なにも おこらなかった。'};const v=Math.min(40,MHP(t)-t.hp);t.hp+=v;return{used:1,msg:`${t.name}の HPが ${v} かいふくした！`,heal:v}}
  if(k==='sanpin'){if(t.hp<=0)return{msg:'しかし なにも おこらなかった。'};const v=Math.min(20,MMP(t)-t.mp);t.mp+=v;return{used:1,msg:`${t.name}の MPが ${v} かいふくした！`}}
  if(k==='nuchi'){if(t.hp>0)return{msg:'しかし なにも おこらなかった。'};t.hp=Math.ceil(MHP(t)/2);if(t.st)t.st={};return{used:1,msg:`${t.name}は いきかえった！`,heal:t.hp}}
- if(ITEMS[k].lv){if(inBattle)return{msg:'バトル中は つかえない。'};if(m_lvmax(t))return{msg:`${t.name}は もう レベル99。これ以上 あがらない。`};const out=[];for(let i=0;i<ITEMS[k].lv&&t.lv<99;i++){t.exp=Math.max(t.exp,need(t.lv));out.push(...gainExp(t,0))}const s=stat(t);t.hp=Math.max(t.hp,0)&&s.hp;t.mp=s.mp;sfx('lv');return{used:1,msg:[`${t.name}は レベル${t.lv}に あがった！`,...out.filter(x=>!x.includes('レベル'))].join(' ')}}
+ if(ITEMS[k].lv){if(inBattle)return{msg:'バトル中は つかえない。'};if(m_lvmax(t))return{msg:`${t.name}は もう レベル999。これ以上 あがらない。`};const out=[];for(let i=0;i<ITEMS[k].lv&&t.lv<MAXLV;i++){t.exp=Math.max(t.exp,need(t.lv));out.push(...gainExp(t,0))}const s=stat(t);t.hp=Math.max(t.hp,0)&&s.hp;t.mp=s.mp;sfx('lv');return{used:1,msg:[`${t.name}は レベル${t.lv}に あがった！`,...out.filter(x=>!x.includes('レベル'))].join(' ')}}
  if(k==='chin'){if(!inBattle)return{msg:'バトル中に つかおう。'};B.cookie=1;return{used:1,msg:'ちんすこうの あまい かおりが ただよう…。スカウトが せいこうしやすくなった！'}}
 }
 
@@ -779,7 +781,7 @@ const b64e=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.ap
 const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function encVS(o){const u=new TextEncoder().encode(JSON.stringify(o));try{if(window.CompressionStream){const z=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());return 'CHURAVS1Z:'+b64e(z)}}catch(e){}return 'CHURAVS1J:'+b64e(u)}
 async function decVS(t){t=t.replace(/\s+/g,'');const m=t.match(/CHURAVS1([ZJ]):([A-Za-z0-9+/=]+)/);if(!m)throw 0;let u=b64d(m[2]);if(m[1]==='Z')u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());const o=JSON.parse(new TextDecoder().decode(u));
- const num=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));if(!o||!Array.isArray(o.t))throw 0;const t2=o.t.slice(0,3).filter(m=>m&&SP[m.sp]).map(m=>({sp:m.sp,lv:num(m.lv,1,99),name:String(m.n||SP[m.sp].n).slice(0,8),shiny:m.s?1:0,skills:(Array.isArray(m.k)?m.k:[]).filter(id=>SK[id]).slice(0,8),plus:Object.fromEntries(['hp','mp','atk','def','agi','int'].map(k=>[k,num(m.p?.[k],0,99999)]))}));if(!t2.length)throw 0;return{name:String(o.n||'ともだち').slice(0,8)||'ともだち',t:t2}}
+ const num=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));if(!o||!Array.isArray(o.t))throw 0;const t2=o.t.slice(0,3).filter(m=>m&&SP[m.sp]).map(m=>({sp:m.sp,lv:num(m.lv,1,999),name:String(m.n||SP[m.sp].n).slice(0,8),shiny:m.s?1:0,skills:(Array.isArray(m.k)?m.k:[]).filter(id=>SK[id]).slice(0,8),plus:Object.fromEntries(['hp','mp','atk','def','agi','int'].map(k=>[k,num(m.p?.[k],0,99999)]))}));if(!t2.length)throw 0;return{name:String(o.n||'ともだち').slice(0,8)||'ともだち',t:t2}}
 async function enc(o){const u=new TextEncoder().encode(JSON.stringify(o));try{if(window.CompressionStream){const z=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());return 'CHURA1Z:'+b64e(z)}}catch(e){}return 'CHURA1J:'+b64e(u)}
 async function dec(t){t=t.replace(/\s+/g,'');const m=t.match(/CHURA1([ZJ]):([A-Za-z0-9+/=]+)/);if(!m)throw 0;let u=b64d(m[2]);if(m[1]==='Z')u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());const o=JSON.parse(new TextDecoder().decode(u));if(!o||!Array.isArray(o.party)||!o.party.length||!Array.isArray(o.farm))throw 0;return o}
 async function transfer(fromTitle){LOG=[];
