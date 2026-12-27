@@ -354,6 +354,7 @@ const ITEMS={
  kuga1:{n:'シークヮーサーの実',p:500,lv:1,d:'たべると レベルが 1 あがる（なかま・牧場で つかう）'},
  kuga10:{n:'きんの シークヮーサー',p:30000,lv:10,d:'たべると レベルが 10 あがる（なかま・牧場で つかう）'},
  kuga100:{n:'にじいろ シークヮーサー',p:300000,lv:100,d:'たべると レベルが 100 あがる（なかま・牧場で つかう）'},
+ kuga1000:{n:'ほしの シークヮーサー',p:3000000,lv:1000,d:'たべると レベルが 1000 あがる（なかま・牧場で つかう）'},
 };
 
 /* ========= sprites ========= */
@@ -480,7 +481,7 @@ function BG(k){
 /* ========= monster logic ========= */
 function stat(m){const s=SP[m.sp],f=RF[s.r],g=1+(m.lv-1)*.11,o={};K.forEach((k,i)=>o[k]=Math.round(s.b[i]*f*g*(m.shiny?1.08:1))+(m.plus?.[k]||0));if(m.wild){o.hp=Math.round(o.hp*.85);o.atk=Math.round(o.atk*.85)}if(m.pw){['hp','atk','def','int'].forEach(k=>o[k]=Math.round(o[k]*m.pw))}if(m.boss){o.hp=Math.round(o.hp*2.5);o.atk=Math.round(o.atk*1.12);o.def=Math.round(o.def*1.1)}return o}
 const MHP=m=>stat(m).hp, MMP=m=>stat(m).mp;
-const need0=lv=>Math.round(6*lv**1.8+4),MAXLV=999;
+const need0=lv=>Math.round(6*lv**1.8+4),MAXLV=10000;
 const need=lv=>lv<100?need0(lv):Math.round(need0(99)*(1+(lv-99)*.02));
 function mk(sp,lv=1,o={}){const m={id:S.uid++,sp,name:SP[sp].n,lv,exp:0,plus:o.plus||{},skills:[],gen:o.gen||0};if(o.shiny)m.shiny=1;
  for(const [l,id] of SP[sp].sk) if(l<=lv&&!m.skills.includes(id))m.skills.push(id);
@@ -498,7 +499,8 @@ let FN=new Map(),fc=0;
 const btn=(l,f,c='',dis=false)=>{const k=++fc;FN.set(k,f);if(k%500===0)for(const x of FN.keys())if(x<k-3000)FN.delete(x);return `<button type="button" class="b ${c}" data-c="${k}" ${dis?'disabled':''}>${l}</button>`};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||b.disabled)return;const f=FN.get(+b.dataset.c);if(f){sfx('sel');f()}});
 function screen(h){$('#main').innerHTML=h;updTop();window.scrollTo({top:0})}
-function updTop(){$('#gold').textContent=S?`${S.gold} G`:'';$('#spd').textContent=`はやさ ×${S?.opt?.spd||1}`;$('#snd').textContent=`おと ${S?.opt?.snd===0?'OFF':'ON'}`;$('#gold').hidden=!S;$('#snd').hidden=!S}
+const fmtG=n=>n>=1e8?`${Math.floor(n/1e8)}おく${Math.floor(n%1e8/1e4)?Math.floor(n%1e8/1e4)+'まん':''}`:n>=1e6?`${Math.floor(n/1e4)}まん`:String(n);
+function updTop(){$('#gold').textContent=S?`${fmtG(S.gold)} G`:'';$('#gold').title=S?`${S.gold} G`:'';$('#spd').textContent=`はやさ ×${S?.opt?.spd||1}`;$('#snd').textContent=`おと ${S?.opt?.snd===0?'OFF':'ON'}`;$('#gold').hidden=!S;$('#snd').hidden=!S}
 $('#snd').addEventListener('click',()=>{if(!S)return;S.opt.snd=S.opt.snd===0?1:0;updTop();sfx('sel')});
 let AC=null;
 const SFX={hit:[[220,.06,'square'],[110,.09,'square']],crit:[[660,.05,'square'],[330,.05,'square'],[110,.12,'square']],heal:[[523,.07,'triangle'],[659,.07,'triangle'],[784,.12,'triangle']],lv:[[523,.09,'square'],[659,.09,'square'],[784,.09,'square'],[1047,.25,'square']],scout:[[392,.09,'triangle'],[523,.09,'triangle'],[659,.09,'triangle'],[784,.09,'triangle'],[1047,.3,'triangle']],fail:[[300,.12,'sawtooth'],[200,.22,'sawtooth']],sel:[[880,.035,'square']],win:[[523,.1,'square'],[523,.1,'square'],[784,.1,'square'],[1047,.3,'square']],shiny:[[1319,.06,'sine'],[1568,.06,'sine'],[2093,.06,'sine'],[1568,.06,'sine'],[2093,.22,'sine']],fuse:[[262,.14,'sine'],[392,.14,'sine'],[523,.14,'sine'],[784,.4,'sine']]};
@@ -555,7 +557,7 @@ function partyView(){LOG=[];screen(`<div class="win"><h2 class="h" style="margin
  <h2 class="h">牧場（${S.farm.length}/${CAP-3}）</h2>${S.farm.length?`<div class="list">${S.farm.map(m=>monBtn(m,()=>detail(m))).join('')}</div>`:'<p class="note">まだ だれも いません。バトルで スカウトすると なかまが ふえます。</p>'}
  <div class="list" style="margin-top:12px">${btn('まちに もどる',()=>town())}</div></div>`)}
 function detail(m){const s=stat(m),sp=SP[m.sp],inP=S.party.includes(m);
- const items=['goya','sanpin','nuchi','kuga1','kuga10','kuga100'].filter(k=>S.items[k]>0);
+ const items=['goya','sanpin','nuchi','kuga1','kuga10','kuga100','kuga1000'].filter(k=>S.items[k]>0);
  screen(`<div class="win"><div class="det">${sprM(m)}<div>
  <h2 class="h" style="margin-top:0"><span id="mn"></span> ${RB(sp.r)}</h2>
  <p class="note" style="margin:0 0 6px">${m.shiny?'<span class="shn">ひかる</span> ':''}${sp.n}　${FAM[sp.f]}けい　${m.gen?`配合 ${m.gen}回`:''}<br>${sp.t}</p>
@@ -575,7 +577,7 @@ function itemEffect(k,t,inBattle){
  if(k==='goya'){if(t.hp<=0)return{msg:'しかし なにも おこらなかった。'};const v=Math.min(40,MHP(t)-t.hp);t.hp+=v;return{used:1,msg:`${t.name}の HPが ${v} かいふくした！`,heal:v}}
  if(k==='sanpin'){if(t.hp<=0)return{msg:'しかし なにも おこらなかった。'};const v=Math.min(20,MMP(t)-t.mp);t.mp+=v;return{used:1,msg:`${t.name}の MPが ${v} かいふくした！`}}
  if(k==='nuchi'){if(t.hp>0)return{msg:'しかし なにも おこらなかった。'};t.hp=Math.ceil(MHP(t)/2);if(t.st)t.st={};return{used:1,msg:`${t.name}は いきかえった！`,heal:t.hp}}
- if(ITEMS[k].lv){if(inBattle)return{msg:'バトル中は つかえない。'};if(m_lvmax(t))return{msg:`${t.name}は もう レベル999。これ以上 あがらない。`};const out=[];for(let i=0;i<ITEMS[k].lv&&t.lv<MAXLV;i++){t.exp=Math.max(t.exp,need(t.lv));out.push(...gainExp(t,0))}const s=stat(t);t.hp=Math.max(t.hp,0)&&s.hp;t.mp=s.mp;sfx('lv');return{used:1,msg:[`${t.name}は レベル${t.lv}に あがった！`,...out.filter(x=>!x.includes('レベル'))].join(' ')}}
+ if(ITEMS[k].lv){if(inBattle)return{msg:'バトル中は つかえない。'};if(m_lvmax(t))return{msg:`${t.name}は もう レベル${MAXLV}。これ以上 あがらない。`};const out=[];for(let i=0;i<ITEMS[k].lv&&t.lv<MAXLV;i++){t.exp=Math.max(t.exp,need(t.lv));out.push(...gainExp(t,0))}const s=stat(t);t.hp=Math.max(t.hp,0)&&s.hp;t.mp=s.mp;sfx('lv');return{used:1,msg:[`${t.name}は レベル${t.lv}に あがった！`,...out.filter(x=>!x.includes('レベル'))].join(' ')}}
  if(k==='chin'){if(!inBattle)return{msg:'バトル中に つかおう。'};B.cookie=1;return{used:1,msg:'ちんすこうの あまい かおりが ただよう…。スカウトが せいこうしやすくなった！'}}
 }
 
@@ -836,7 +838,7 @@ const b64e=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.ap
 const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function encVS(o){const u=new TextEncoder().encode(JSON.stringify(o));try{if(window.CompressionStream){const z=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());return 'CHURAVS1Z:'+b64e(z)}}catch(e){}return 'CHURAVS1J:'+b64e(u)}
 async function decVS(t){t=t.replace(/\s+/g,'');const m=t.match(/CHURAVS1([ZJ]):([A-Za-z0-9+/=]+)/);if(!m)throw 0;let u=b64d(m[2]);if(m[1]==='Z')u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());const o=JSON.parse(new TextDecoder().decode(u));
- const num=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));if(!o||!Array.isArray(o.t))throw 0;const t2=o.t.slice(0,3).filter(m=>m&&SP[m.sp]).map(m=>({sp:m.sp,lv:num(m.lv,1,999),name:String(m.n||SP[m.sp].n).slice(0,8),shiny:m.s?1:0,skills:(Array.isArray(m.k)?m.k:[]).filter(id=>SK[id]).slice(0,8),plus:Object.fromEntries(['hp','mp','atk','def','agi','int'].map(k=>[k,num(m.p?.[k],0,99999)]))}));if(!t2.length)throw 0;return{name:String(o.n||'ともだち').slice(0,8)||'ともだち',t:t2}}
+ const num=(v,a,b)=>Math.max(a,Math.min(b,Math.round(+v||0)));if(!o||!Array.isArray(o.t))throw 0;const t2=o.t.slice(0,3).filter(m=>m&&SP[m.sp]).map(m=>({sp:m.sp,lv:num(m.lv,1,MAXLV),name:String(m.n||SP[m.sp].n).slice(0,8),shiny:m.s?1:0,skills:(Array.isArray(m.k)?m.k:[]).filter(id=>SK[id]).slice(0,8),plus:Object.fromEntries(['hp','mp','atk','def','agi','int'].map(k=>[k,num(m.p?.[k],0,99999)]))}));if(!t2.length)throw 0;return{name:String(o.n||'ともだち').slice(0,8)||'ともだち',t:t2}}
 async function enc(o){const u=new TextEncoder().encode(JSON.stringify(o));try{if(window.CompressionStream){const z=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());return 'CHURA1Z:'+b64e(z)}}catch(e){}return 'CHURA1J:'+b64e(u)}
 async function dec(t){t=t.replace(/\s+/g,'');const m=t.match(/CHURA1([ZJ]):([A-Za-z0-9+/=]+)/);if(!m)throw 0;let u=b64d(m[2]);if(m[1]==='Z')u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());const o=JSON.parse(new TextDecoder().decode(u));if(!o||!Array.isArray(o.party)||!o.party.length||!Array.isArray(o.farm))throw 0;return o}
 async function transfer(fromTitle){LOG=[];
